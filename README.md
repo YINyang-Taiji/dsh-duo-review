@@ -16,6 +16,12 @@
 
 **装这个插件 = 两端的技能都装好。** 不需要再手动下载 SKILL.md、不需要改配置、不需要重启 DSH。
 
+```bash
+dsh plugin add github:YINyang-Taiji/dsh-duo-review    # 源码安装，无需 npm 账号
+```
+
+已进市场后也可以直接 `dsh plugin add dsh-duo-review`。
+
 ## 它做什么
 
 1. 插件加载时，把**复核方**技能铺到 `~/.agents/skills/duo-review`（版本一致就跳过；旧版本自动备份成 `bak-<时间戳>`，备份放在技能根之外）。
@@ -30,7 +36,7 @@
 |---|---|---|---|
 | **DSH 插件市场**（推荐） | 插件 + 复核方技能 + 执行方技能（WorkBuddy 在的话） | 已自动完成；执行通道也已内置 | 装插件时点一次「允许」，其余不用 |
 | **WorkBuddy 技能市场** | 执行方技能 | 技能自带 `scripts/install.mjs`，跑一次就把 DSH 插件装好 | 让 WorkBuddy 执行一次脚本（或自己粘一行命令） |
-| **WorkBuddy 连接器**（CLI+Skill） | `npm i -g dsh-duo-review` 得到的 `duo-review` CLI | `duo-review install` 一次装齐两端技能；`duo-review doctor` 五项体检 | 先装 Node 22.5+，其余一条命令 |
+| **WorkBuddy 连接器**（CLI+Skill） | 连接器包里的 `bin/duo-review.mjs`（也可直接用插件自带的同名 CLI） | `duo-review install` 一次装齐两端技能；`duo-review doctor` 五项体检 | 先装 Node 22.5+，其余一条命令 |
 
 反向补齐的命令（WorkBuddy 侧技能已带同名脚本，三平台同一条）：
 
