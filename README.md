@@ -10,6 +10,17 @@
 
 <img src="assets/shot-4-tools.png" width="820" alt="15 个工具">
 
+## 两个版本
+
+| | Full（本仓库插件） | Lite（`lite/` 目录） |
+|---|---|---|
+| 形态 | DSH 插件，15 个工具 | 纯文本 Skill，无脚本 |
+| 台账 / 判据门 | 机器强制（`duo_gate`） | 人工逐条核对 |
+| 执行通道 | 内置 CDP 驱动 WorkBuddy | 你自己复制任务包 |
+| 安装 | `dsh plugin add github:YINyang-Taiji/dsh-duo-review` | 复制 `lite/` 到 `~/.agents/skills/duo-review-lite` |
+| 许可 | MIT | CC BY-NC 4.0 |
+| 获取 | 本仓库 / WorkBuddy 市场 | 本仓库 `lite/`、skillhub、clawhub（slug `duo-review-yinyang`） |
+
 ---
 
 # dsh-duo-review
