@@ -4,6 +4,10 @@
 
 > 一个 Agent 干活，另一个 Agent 验收，签字前不合并。
 
+<img src="assets/cover-1600x900.png" width="100%" alt="DSH 复核方与 WorkBuddy 执行方">
+
+<img src="assets/icon-128.png" width="28" align="top" alt="duo-review"> **DSH 审单 · WorkBuddy 施工 · 双人签字**
+
 <img src="assets/shot-1-flow.png" width="820" alt="七段闭环">
 
 <img src="assets/shot-2-workbuddy.png" width="400" alt="派单与回执"> <img src="assets/shot-3-gate.png" width="400" alt="判据未过门不开">
