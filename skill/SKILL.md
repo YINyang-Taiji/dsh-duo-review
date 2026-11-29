@@ -6,7 +6,7 @@ description: |
   也用于：用户怀疑上一轮结果"看起来对但没验过"、需要把一个大任务拆给执行方多轮推进、或要一份带证据链的验收报告时。
 license: MIT
 metadata:
-  version: "1.4.0"
+  version: "1.4.1"
   companion: WorkBuddy（两条线：自带 CDP 通道 `duo_wb_*` 驱动桌面窗口，不依赖 dsh-wb；codebuddy_ask 经 CodeBuddy CLI）；机器门控插件 plugin/（engines.dsh >= 0.2.1-rc.2）
 platforms: Windows / macOS / Linux（同一份代码：路径、python 解释器、WorkBuddy 拉起方式全部按平台自动判定）
 ---

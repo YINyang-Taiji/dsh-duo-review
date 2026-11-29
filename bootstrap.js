@@ -246,7 +246,7 @@ export function ensureWorkbuddy(options = {}) {
   const preferred = options.wbSkillDir || path.join(home, "skills", "duo-review");
   const r = installInto({ bundled, preferred, fallback: "", force: options.force === true, skipPycache: true });
   if (r.action === "installed" || r.action === "upgraded") {
-    r.notes.push("WorkBuddy 侧技能已就位；打开 WorkBuddy 新对话即可看到「双人复核（执行方）」");
+    r.notes.push("WorkBuddy 侧技能已就位；打开 WorkBuddy 新对话即可看到「WorkBuddy × DSH 联动 Agent 团队」");
   }
   return r;
 }

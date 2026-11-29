@@ -1,13 +1,13 @@
 ---
-name: duo-review
-slug: duo-review
-displayName: 双人复核（执行方）
-display_name: 双人复核（执行方）
+name: duo-review-exec
+slug: duo-review-exec
+displayName: WorkBuddy × DSH 联动 Agent 团队
+display_name: WorkBuddy × DSH 联动 Agent 团队
 display_name_en: Duo Review — Executor Side
-version: 1.4.0
+version: 1.4.1
 author: "YG"
-description: "当复核方（DSH 或人）把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
-description_zh: "当复核方（DSH 或人）把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
+description: "这是「WorkBuddy × DSH 联动 Agent 团队」里的执行端：DSH 下单写验收标准，我照单施工交证据，DSH 判卷合格才算完。当复核方（DSH 或人）把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
+description_zh: "WorkBuddy × DSH 联动 Agent 团队的执行端：DSH 审单、写验收标准、判卷；我照单施工、交文件级证据；没过就按修正单改。当复核方（DSH 或人）把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
 description_en: "Executor-side contract for duo-review: execute inside WRITE-ALLOW only, return a structured receipt with file-level evidence, stop and ask when out of scope or blocked. Never grades its own work."
 examples_zh:
   - "复核方让我在 duo-review/examples/ 下写一个 wb-first-run.md，回执要带文件路径和字节数"
