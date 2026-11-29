@@ -1,6 +1,6 @@
 # dsh-duo-review
 
-**Duo Review 双人复核** · v1.4.1 · MIT · DSH plugin
+**Duo Review 双人复核** · v1.4.2 · MIT · DSH plugin
 
 > 一个 Agent 干活，另一个 Agent 验收，签字前不合并。
 

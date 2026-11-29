@@ -1,10 +1,10 @@
 ---
 name: duo-review-exec
 slug: duo-review-exec
-displayName: WorkBuddy × DSH 联动 Agent 团队
-display_name: WorkBuddy × DSH 联动 Agent 团队
+displayName: WorkBuddy×DSH 联动团队
+display_name: WorkBuddy×DSH 联动团队
 display_name_en: Duo Review — Executor Side
-version: 1.4.1
+version: 1.4.2
 author: "YG"
 description: "这是「WorkBuddy × DSH 联动 Agent 团队」里的执行端：DSH 下单写验收标准，我照单施工交证据，DSH 判卷合格才算完。当复核方（DSH 或人）把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
 description_zh: "WorkBuddy × DSH 联动 Agent 团队的执行端：DSH 审单、写验收标准、判卷；我照单施工、交文件级证据；没过就按修正单改。当复核方（DSH 或人）把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
