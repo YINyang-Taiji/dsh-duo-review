@@ -1,0 +1,96 @@
+# dsh-duo-review
+
+**Duo Review 双人复核** · v1.4.0 · MIT · DSH plugin
+
+> 一个 Agent 干活，另一个 Agent 验收，签字前不合并。
+
+<img src="assets/shot-1-flow.png" width="820" alt="七段闭环">
+
+<img src="assets/shot-2-workbuddy.png" width="400" alt="派单与回执"> <img src="assets/shot-3-gate.png" width="400" alt="判据未过门不开">
+
+<img src="assets/shot-4-tools.png" width="820" alt="15 个工具">
+
+---
+
+# dsh-duo-review
+
+**装这个插件 = 两端的技能都装好。** 不需要再手动下载 SKILL.md、不需要改配置、不需要重启 DSH。
+
+## 它做什么
+
+1. 插件加载时，把**复核方**技能铺到 `~/.agents/skills/duo-review`（版本一致就跳过；旧版本自动备份成 `bak-<时间戳>`，备份放在技能根之外）。
+2. 同时把**执行方**技能铺到 `~/.workbuddy/skills/duo-review`——前提是这台机器装了 WorkBuddy（看 `~/.workbuddy`）；没装就跳过，不报错。这样从 DSH 侧装一次，WorkBuddy 打开新对话就能看到「双人复核（执行方）」。
+3. DSH 的技能目录有文件监听（稳定阈值 200ms），落盘后自动进入技能列表——所以装完就能用。
+4. 注册 15 个工具：`duo_new / duo_ac_add / duo_ac_verdict / duo_stage / duo_paths / duo_gate / duo_status / duo_dispatch / duo_channels / duo_skill_status / duo_skill_install` + 自带通道 `duo_wb_status / duo_wb_send / duo_wb_read / duo_wb_relaunch`。
+5. **执行通道内置**：`duo_wb_*` 直接驱动运行中的 WorkBuddy 窗口（CDP 9223），底层是 `vendor/wb-gui.js`（dsh-wb 的 MIT 副本，见 `vendor/LICENSE-dsh-wb.md`）。**不需要另装 dsh-wb 或任何连接插件**——用户只装这一个插件。
+
+## 两个安装场景
+
+| 你从哪装 | 装到什么 | 另一半怎么补齐 | 需要用户做什么 |
+|---|---|---|---|
+| **DSH 插件市场**（推荐） | 插件 + 复核方技能 + 执行方技能（WorkBuddy 在的话） | 已自动完成；执行通道也已内置 | 装插件时点一次「允许」，其余不用 |
+| **WorkBuddy 技能市场** | 执行方技能 | 技能自带 `scripts/install.mjs`，跑一次就把 DSH 插件装好 | 让 WorkBuddy 执行一次脚本（或自己粘一行命令） |
+| **WorkBuddy 连接器**（CLI+Skill） | `npm i -g dsh-duo-review` 得到的 `duo-review` CLI | `duo-review install` 一次装齐两端技能；`duo-review doctor` 五项体检 | 先装 Node 22.5+，其余一条命令 |
+
+反向补齐的命令（WorkBuddy 侧技能已带同名脚本，三平台同一条）：
+
+```bash
+node "$HOME/.workbuddy/skills/duo-review/scripts/install.mjs"          # macOS / Linux
+node "$env:USERPROFILE\.workbuddy\skills\duo-review\scripts\install.mjs"  # Windows
+# 加 --check 只体检，加 --dry-run 只看会执行什么
+```
+
+## 三平台
+
+Windows / macOS / Linux 同一份代码。差异全部收在 `platform.mjs` 一处：WorkBuddy 安装位、python 解释器名、带调试端口的拉起方式（win32 计划任务 / macOS `open -na` / Linux detached spawn）。技能目录约定三平台相同。
+
+## 执行通道（装完先用 duo_channels 探）
+
+| 通道 | 靠什么 | 缺了就装 |
+|---|---|---|
+| `wb-cdp`（自带 `duo_wb_*`） | 本插件内置（vendor 自 dsh-wb）+ WorkBuddy 开 9223 调试端口 | 无需安装；端口没起就跑 `duo_wb_relaunch` |
+| `codebuddy_ask` | 内置 cliBridge + CodeBuddy CLI 登录态 | `npm i -g @tencent-ai/codebuddy-code`，再 `/login` |
+
+两条都不通时：派单前问用户，别用子代理假装执行。
+
+状态机只有一份实现（`skill/scripts/duo.py`），插件不重写它，只做适配层。
+
+## 首次使用会看到什么（提前说清楚，免得当成故障）
+
+| 现象 | 是什么 | 怎么办 |
+|---|---|---|
+| 弹一次「允许写入」 | 把技能写进 `~/.agents/skills` | 允许；只写这一个目录 |
+| 杀软/EDR 拦 `probe-channel.mjs` 或 `bin/duo-review.mjs` | 只读体检脚本，不联网不写盘（除 `duo-review install`） | 加入信任或忽略该告警 |
+| macOS 首次跑 node 弹「来自互联网的 App」 | Node 首次执行本地脚本 | 允许；或用 Homebrew 的 node |
+| 装完立刻能搜到技能 | 技能目录有文件监听 | 什么都不用做 |
+| 首次派单起进程 | 用 python 跑台账脚本 `duo.py` | 纯标准库，无需 pip 安装 |
+| WorkBuddy 侧技能目录没出现 | 这台机器没装 WorkBuddy（没有 `~/.workbuddy`） | 正常跳过；装了 WorkBuddy 后调一次 `duo_skill_install` 即可补 |
+
+## 用
+
+```text
+先 duo_skill_status 看一眼装到哪、什么版本；
+然后按技能里的流程走：审单 → 拆单 → 派单 → 核验 → 修正单 → 复验 → 用户终审。
+```
+
+技能文件丢了或改坏了：调 `duo_skill_install`（强制重装，旧目录保留备份）。
+
+## 配置（一般不用动）
+
+```yaml
+skillDir: ""      # 空 = ~/.agents/skills/duo-review
+autoInstall: true # false 则只注册工具，不碰技能目录
+wbHome: ""        # 空 = ~/.workbuddy；WorkBuddy 装在别处时填它的家目录
+```
+
+## 开发
+
+```bash
+node sync-skill.mjs          # 把项目根的 skill 复制进 skill/
+node sync-skill.mjs --check  # CI：内置副本与源码版本不一致就 exit 1
+node bin/duo-review.mjs doctor   # 本机自查：node / 两端技能 / WorkBuddy / python
+```
+
+## 兼容性
+
+dsh >= 0.2.1-rc.2，node >= 22.5。许可 MIT。

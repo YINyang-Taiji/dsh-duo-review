@@ -1,0 +1,24 @@
+{
+  "name": "duo-review",
+  "version": "1.4.0",
+  "commands": {
+    "darwin": {
+      "init": "npm install -g dsh-duo-review",
+      "auth": "duo-review auth",
+      "unAuth": "duo-review unAuth",
+      "status": "duo-review status --json"
+    },
+    "linux": {
+      "init": "npm install -g dsh-duo-review",
+      "auth": "duo-review auth",
+      "unAuth": "duo-review unAuth",
+      "status": "duo-review status --json"
+    },
+    "win32": {
+      "init": "npm install -g dsh-duo-review",
+      "auth": "duo-review.cmd auth",
+      "unAuth": "duo-review.cmd unAuth",
+      "status": "duo-review.cmd status --json"
+    }
+  }
+}

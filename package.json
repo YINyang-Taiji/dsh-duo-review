@@ -1,0 +1,67 @@
+{
+  "name": "dsh-duo-review",
+  "version": "1.4.0",
+  "type": "module",
+  "displayName": "Duo Review 双人复核",
+  "description": "一站式装两端 + 执行通道内置 + 三平台同包：装本插件即自动把复核方技能写进 ~/.agents/skills，并把执行方技能铺到 ~/.workbuddy/skills。自带 CDP 通道（vendor 自 dsh-wb，MIT）直接驱动 WorkBuddy 窗口，Windows / macOS / Linux 同一份代码，不需要另装任何连接插件。附 15 个门控工具与 duo-review CLI。",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "duo-review",
+    "acceptance",
+    "workbuddy",
+    "skill-bootstrap"
+  ],
+  "license": "MIT",
+  "engines": {
+    "dsh": ">=0.2.1-rc.2",
+    "node": ">=22.5"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "scripts": {
+    "sync": "node sync-skill.mjs",
+    "sync:check": "node sync-skill.mjs --check"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "index.js",
+    "platform.mjs",
+    "channels.js",
+    "vendor/**",
+    "bootstrap.js",
+    "sync-skill.mjs",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "skill/**",
+    "wb-skill/**",
+    "bin/**",
+    "wb-connector/**"
+  ],
+  "bin": {
+    "duo-review": "bin/duo-review.mjs"
+  },
+  "os": [
+    "win32",
+    "darwin",
+    "linux"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YINyang-Taiji/dsh-duo-review.git"
+  },
+  "homepage": "https://github.com/YINyang-Taiji/dsh-duo-review#readme",
+  "bugs": {
+    "url": "https://github.com/YINyang-Taiji/dsh-duo-review/issues"
+  },
+  "author": "YINyang-Taiji"
+}

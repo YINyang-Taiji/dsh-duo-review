@@ -1,0 +1,12 @@
+- insert:
+    - id: duo-review
+      name: dsh-duo-review
+      config:
+        # 空 = ~/.agents/skills/duo-review；指向别处时自举会写到那里
+        skillDir: ""
+        # true：插件加载时自动把内置 skill 铺到技能目录（版本一致则跳过）
+        autoInstall: true
+        # 空 = ~/.workbuddy；WorkBuddy 便携版/改过安装位置时填它的家目录
+        wbHome: ""
+        # 自带 CDP 通道的连接端口（WorkBuddy 需以 --remote-debugging-port 启动；duo_wb_relaunch 会自动拉起）
+        cdpPort: 9223

@@ -1,0 +1,22 @@
+{
+  "name": "duo-review",
+  "name_zh": "双人复核",
+  "name_en": "Duo Review",
+  "description": "DSH 审单派单，WorkBuddy 执行回执，双人复核避免自审",
+  "description_zh": "DSH 负责审单、拆解与验收，WorkBuddy 负责执行与回执；一个干活一个判卷，避免同一 Agent 自审。",
+  "description_en": "DSH plans, dispatches and adjudicates; WorkBuddy executes and reports file-level evidence. One works, the other grades.",
+  "source": "duo-review",
+  "type": "cli",
+  "version": "1.4.0",
+  "auth_mode": "none",
+  "examples_zh": [
+    "用 duo-review 接这个任务：先审单再派给 WorkBuddy",
+    "跑一次 duo-review doctor，看这台机器还缺什么",
+    "把上次那条验收标准补进台账，再出一版复核结论"
+  ],
+  "examples_en": [
+    "Use duo-review on this task: audit the brief, then dispatch to WorkBuddy",
+    "Run duo-review doctor to see what this machine still needs",
+    "Add the missing acceptance criterion and re-issue the verdict"
+  ]
+}
