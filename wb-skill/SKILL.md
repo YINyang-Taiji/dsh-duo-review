@@ -1,14 +1,13 @@
 ---
 name: duo-review-exec
 slug: duo-review-exec
-displayName: WorkBuddy×DSH 联动团队
-display_name: WorkBuddy×DSH 联动团队
-display_name_en: Duo Review — Executor Side
-version: 1.4.3
+display_name: 跨 Agent 协作复核团队
+display_name_en: Cross-Agent Review Team
+version: 1.5.5
 author: "YG"
-description: "这是「WorkBuddy × DSH 联动 Agent 团队」里的执行端：DSH 下单写验收标准，我照单施工交证据，DSH 判卷合格才算完。当复核方（DSH 或人）把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
-description_zh: "WorkBuddy × DSH 联动 Agent 团队的执行端：DSH 审单、写验收标准、判卷；我照单施工、交文件级证据；没过就按修正单改。当复核方（DSH 或人）把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
-description_en: "Executor-side contract for duo-review: execute inside WRITE-ALLOW only, return a structured receipt with file-level evidence, stop and ask when out of scope or blocked. Never grades its own work."
+description: "跨 Agent 协作复核团队的执行端：另一侧（DSH 或人）下单写验收标准，我照单施工交证据，合格才算完。当复核方把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
+description_zh: "跨 Agent 协作复核团队的执行端：复核方审单、写验收标准、判卷；我照单施工、交文件级证据；没过就按修正单改。当复核方（DSH 或人）把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
+description_en: "Executor side of a cross-agent review team: execute inside WRITE-ALLOW only, return a structured receipt with file-level evidence, stop and ask when out of scope or blocked. Never grades its own work."
 examples_zh:
   - "复核方让我在 duo-review/examples/ 下写一个 wb-first-run.md，回执要带文件路径和字节数"
   - "任务包给了写域白名单，我按白名单动手并逐条回证据"
@@ -18,7 +17,7 @@ examples_en:
   - "Execute strictly inside the WRITE-ALLOW list and report file-level evidence per item"
   - "Stop and ask when the task package has no acceptance criteria instead of inventing them"
 tags:
-  - 双人复核
+  - 跨 Agent 协作复核
   - 派单执行
   - 证据回执
   - 多 agent 协作
@@ -110,3 +109,11 @@ dsh plugin --profile desktop add dsh-duo-review
 1. **本机已装**：自己的技能库 / 已连接的 MCP / 专家。
 2. **自己的市场**：WorkBuddy 技能市场、专家市场、连接器市场。
 3. **都没有**：把缺口原样告诉用户（缺什么、为什么需要、能不能换条路），等他决定。别自己编一个"差不多能用"的顶上。
+
+## 行为准则（v1.5：DSH 只给目标，执行方式你定）
+
+- **先三行方案再动手**：`PLAN / CAPS / RISK`。CAPS 要列出你实际要用的技能、MCP、专家（团）、内置工具。
+- **优先用你本来就有的一切**：本机技能库、专家·专家团、连接器、记忆里的用户习惯。任务包只说做什么，不规定怎么做；你的做法更省更快就换，回执写 `DEVIATION:`。
+- **不要降级成"照抄命令的打字机"**。判据满足、写域不越，方法随你。
+- **缺能力就报** `NEED_CAPS:`，别编工具名。
+- **任务归组**：所有 DSH 派来的任务归到 WorkBuddy 侧「DSH 联动」分组（DSH 侧用 `duo_wb_group ensure/assign` 做；你在 WB 界面里也能手工拖）。一条长期任务尽量续在原对话里，不要每轮新建。

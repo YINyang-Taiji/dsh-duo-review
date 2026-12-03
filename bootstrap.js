@@ -16,6 +16,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, r
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** 插件包内自带的技能副本（npm files 里含 skill/** 与 wb-skill/**）。 */
@@ -29,6 +30,8 @@ export function workbuddyHome() {
 
 /** 装完要主动说给人听的话：不写清楚，用户会把「正常提权」当成出错。 */
 export const NOTICES = [
+  "· 执行方辅助技能：插件加载时会顺手把「技能发现 find-skills」补到 WorkBuddy 技能目录（走 SkillHub / ClawHub；两者都不可用就跳过，不报错）。它是 WB 自己找技能、自己装技能的抓手——没有它，WB 只能用手头已有的技能。",
+  "· 辅助技能装到 " + path.join(workbuddyHome(), "skills") + "；不想让它动 WorkBuddy 技能目录，把插件配置 helperSkills 设成 false。",
   "① 首次运行可能弹一次「允许写入」确认——那是把技能写进 " + path.join(os.homedir(), ".agents", "skills") + "，允许即可，只写这一个目录。",
   "② 某些杀毒软件/EDR 会拦 Node 脚本（scripts/probe-channel.mjs、bin/duo-review.mjs、wb-skill/scripts/install.mjs），那是安装与通道体检脚本，不是病毒；需要时加入信任，或忽略告警。",
   "③ 不需要重启 DSH：技能目录有文件监听，落盘后会自动进入技能列表（通常 1 秒内）；WorkBuddy 侧技能在下次打开对话时入列。",
@@ -246,12 +249,75 @@ export function ensureWorkbuddy(options = {}) {
   const preferred = options.wbSkillDir || path.join(home, "skills", "duo-review");
   const r = installInto({ bundled, preferred, fallback: "", force: options.force === true, skipPycache: true });
   if (r.action === "installed" || r.action === "upgraded") {
-    r.notes.push("WorkBuddy 侧技能已就位；打开 WorkBuddy 新对话即可看到「WorkBuddy × DSH 联动 Agent 团队」");
+    r.notes.push("WorkBuddy 侧技能已就位；打开 WorkBuddy 新对话即可看到「跨 Agent 协作复核团队」");
   }
   return r;
 }
 
-/** 一次装两端。 */
+/* ---------------- 执行方辅助技能（缺了就补，不打包别人的作品） ---------------- */
+
+export const HELPER_SKILLS = [
+  {
+    slug: "find-skills",
+    why: "执行方拿到任务后要自己找技能：find-skills 会去内置/本地/SkillHub/ClawHub/GitHub 六层搜并一键装。没它，WB 只能用手头已有的技能，第 3 条（自主用能力）就没抓手。",
+  },
+];
+
+/** 只看状态，不装。 */
+export function helperSkillsStatus(options = {}) {
+  const home = options.wbHome || workbuddyHome();
+  return HELPER_SKILLS.map((h) => {
+    const dir = path.join(home, "skills", h.slug);
+    const v = existsSync(path.join(dir, "SKILL.md")) ? readVersion(dir) : "";
+    return { slug: h.slug, dir, present: Boolean(v), installed: v, why: h.why };
+  });
+}
+
+function tryInstallHelper(slug, skillsRoot) {
+  // skillhub 的 --dir 是全局参数，必须排在子命令前面（排后面会直接打 usage 拒收）。
+  const q = (p) => (/\s/.test(p) ? '"' + p + '"' : p);
+  const fwd = (p) => p.replace(/\\/g, "/");
+  const tries = [
+    { cmd: "skillhub", args: ["--skip-self-upgrade", "--dir", q(fwd(skillsRoot)), "install", slug] },
+    { cmd: "clawhub", args: ["--workdir", q(fwd(path.dirname(skillsRoot))), "--dir", q(path.basename(skillsRoot)), "install", slug] },
+  ];
+  const notes = [];
+  for (const t of tries) {
+    try {
+      const r = spawnSync(t.cmd, t.args, { encoding: "utf8", timeout: 180000, windowsHide: true, shell: process.platform === "win32" });
+      const text = String((r.stdout || "") + (r.stderr || "")).trim();
+      if (r.status === 0) return { ok: true, via: t.cmd, note: text.split("\n").slice(-2).join(" / ").slice(0, 200) };
+      notes.push(t.cmd + " exit " + r.status + ": " + text.slice(0, 160));
+    } catch (e) {
+      notes.push(t.cmd + " 不可用：" + String((e && e.message) || e).slice(0, 120));
+    }
+  }
+  return { ok: false, via: "", note: notes.join(" | ") };
+}
+
+/**
+ * 确保执行方的辅助技能在位。装不上不算失败：记一条 notes，工具照常可用，
+ * 由复核方在派单前告诉用户"这台机器缺 find-skills"。
+ */
+export function ensureHelperSkills(options = {}) {
+  const home = options.wbHome || workbuddyHome();
+  if (!existsSync(home)) return { action: "no-workbuddy", items: helperSkillsStatus({ wbHome: home }) };
+  if (options.helperSkills === false) return { action: "disabled", items: helperSkillsStatus({ wbHome: home }) };
+  const skillsRoot = path.join(home, "skills");
+  const items = [];
+  for (const h of HELPER_SKILLS) {
+    const dir = path.join(skillsRoot, h.slug);
+    const before = existsSync(path.join(dir, "SKILL.md")) ? readVersion(dir) : "";
+    if (before) { items.push({ slug: h.slug, action: "present", version: before, dir }); continue; }
+    const r = tryInstallHelper(h.slug, skillsRoot);
+    const after = existsSync(path.join(dir, "SKILL.md")) ? readVersion(dir) : "";
+    items.push({ slug: h.slug, action: after ? (r.ok ? "installed" : "installed-other-way") : "failed", version: after, via: r.via, dir, note: r.note });
+  }
+  const action = items.every((x) => x.action === "present" || x.action.startsWith("installed")) ? "ok" : "partial";
+  return { action, items };
+}
+
+/** 一次装两端（+ 执行方辅助技能）。 */
 export function ensureAll(options = {}) {
-  return { skill: ensureSkill(options), workbuddy: ensureWorkbuddy(options) };
+  return { skill: ensureSkill(options), workbuddy: ensureWorkbuddy(options), helpers: ensureHelperSkills(options) };
 }

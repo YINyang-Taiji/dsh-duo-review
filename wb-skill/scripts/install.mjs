@@ -12,7 +12,7 @@
  *   node scripts/install.mjs --dry-run   # 打印将要执行的命令
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -66,17 +66,52 @@ function skillVersion(dir) {
   } catch { return ""; }
 }
 
+const flag = (n, d = "") => {
+  const i = argv.indexOf(n);
+  return i >= 0 && argv[i + 1] ? argv[i + 1] : d;
+};
+
 const version = readVersion();
 const dsh = findDsh();
+
+/* ---- DSH 侧：home / profile / 已装版本（不再假设目录固定 ---- */
+function dshHome() {
+  const cands = [process.env.DSH_HOME, path.join(os.homedir(), ".dsh"), isWin ? path.join(process.env.APPDATA || "", "dsh") : "", "/opt/dsh/home"];
+  return cands.find((p) => p && existsSync(p)) || path.join(os.homedir(), ".dsh");
+}
+
+function dshProfiles(home) {
+  const dir = path.join(home, "profiles");
+  try { return readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name); }
+  catch { return []; }
+}
+
+function installedPlugin(home, profile) {
+  const pkg = path.join(home, "profiles", profile, "package.json");
+  try {
+    const j = JSON.parse(readFileSync(pkg, "utf8"));
+    const deps = j.dependencies || {};
+    const key = Object.keys(deps).find((k) => /duo-review/.test(k));
+    return key ? { key, spec: deps[key] } : null;
+  } catch { return null; }
+}
+
+const HOME_DSH = dshHome();
+const PROFILES = dshProfiles(HOME_DSH);
+const PROFILE = flag("--profile", process.env.DSH_PROFILE || (PROFILES.includes("desktop") ? "desktop" : PROFILES[0] || "desktop"));
+const HAVE = installedPlugin(HOME_DSH, PROFILE);
 const py = findPython();
 const wb = workbuddy();
-const skillDir = path.join(os.homedir(), ".agents", "skills", "duo-review");
+const skillDir = flag("--skill-dir", process.env.DUO_SKILL_DIR || path.join(os.homedir(), ".agents", "skills", "duo-review"));
 const wbSkillDir = path.join(wb.home, "skills", "duo-review");
 
 console.log("duo-review 安装器 v" + version + "  (" + PLATFORM + ", node " + process.version + ")");
 console.log("  dsh CLI     " + (dsh || "没找到"));
 console.log("  python      " + (py.version || "没找到（台账门控用；先装 python3）"));
 console.log("  WorkBuddy   " + (wb.installed ? wb.exe || wb.home : "没装（执行方缺位，只能先人工/子代理）"));
+console.log("  DSH home    " + HOME_DSH);
+console.log("  profile     " + PROFILE + (PROFILES.length ? "（可选：" + PROFILES.join(", ") + "）" : "（这个 home 下没找到 profiles 目录）"));
+console.log("  插件        " + (HAVE ? "已装 " + HAVE.key + " " + HAVE.spec : "未装"));
 console.log("  复核方技能  " + (skillVersion(skillDir) ? "v" + skillVersion(skillDir) + "  " + skillDir : "未装  " + skillDir));
 console.log("  执行方技能  " + (skillVersion(wbSkillDir) ? "v" + skillVersion(wbSkillDir) + "  " + wbSkillDir : "未铺  " + wbSkillDir));
 
@@ -86,10 +121,18 @@ if (CHECK) {
   process.exit(ok ? 0 : 1);
 }
 
-const cmd = [dsh || "dsh", "plugin", "--profile", "desktop", "add", "dsh-duo-review"];
+const cmd = [dsh || "dsh", "plugin", "--profile", PROFILE, "add", HAVE ? HAVE.spec : "dsh-duo-review"];
 const printable = cmd.map((x) => (/\s/.test(x) ? '"' + x + '"' : x)).join(" ");
 console.log("\n要执行的安装命令：\n  " + printable);
 if (DRY) process.exit(0);
+
+if (HAVE && !CHECK) {
+  console.log("\n插件已经在 " + PROFILE + " 里了（" + HAVE.key + "），不重复装。");
+  console.log("  插件版本落后就换成：dsh plugin --profile " + PROFILE + " add " + (HAVE.spec.startsWith("link:") || HAVE.spec.startsWith("github:") || HAVE.spec.startsWith("file:") ? HAVE.spec : "dsh-duo-review@latest"));
+  console.log("  技能没落位就在 DSH 里调 duo_skill_install（force 可覆盖旧版）");
+  console.log("\n下一步：WorkBuddy 窗口保持打开；CDP 端口没起时让复核方跑 duo_wb_relaunch");
+  process.exit(0);
+}
 
 if (!dsh) {
   console.log("\n没找到 dsh CLI，手工两条路（任选）：");

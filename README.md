@@ -1,6 +1,6 @@
 # dsh-duo-review
 
-**Duo Review 双人复核** · v1.4.3 · MIT · DSH plugin
+**Duo Review 双人复核** · v1.5.5 · MIT · DSH plugin
 
 > 一个 Agent 干活，另一个 Agent 验收，签字前不合并。
 
@@ -42,7 +42,7 @@ dsh plugin add github:YINyang-Taiji/dsh-duo-review    # 源码安装，无需 np
 1. 插件加载时，把**复核方**技能铺到 `~/.agents/skills/duo-review`（版本一致就跳过；旧版本自动备份成 `bak-<时间戳>`，备份放在技能根之外）。
 2. 同时把**执行方**技能铺到 `~/.workbuddy/skills/duo-review`——前提是这台机器装了 WorkBuddy（看 `~/.workbuddy`）；没装就跳过，不报错。这样从 DSH 侧装一次，WorkBuddy 打开新对话就能看到「双人复核（执行方）」。
 3. DSH 的技能目录有文件监听（稳定阈值 200ms），落盘后自动进入技能列表——所以装完就能用。
-4. 注册 15 个工具：`duo_new / duo_ac_add / duo_ac_verdict / duo_stage / duo_paths / duo_gate / duo_status / duo_dispatch / duo_channels / duo_skill_status / duo_skill_install` + 自带通道 `duo_wb_status / duo_wb_send / duo_wb_read / duo_wb_relaunch`。
+4. 注册 17 个工具：台账门控 `duo_new / duo_ac_add / duo_ac_verdict / duo_stage / duo_paths / duo_gate / duo_dispatch` + 台账与经验库一体 `duo_status`（`action` 缺省看台账，`lessons / recall / promote / stats / lesson_add` 读写经验库）+ 自举 `duo_channels / duo_skill_status / duo_skill_install` + 自带通道 `duo_wb_status / duo_wb_send / duo_wb_read / duo_wb_relaunch / duo_wb_group / duo_wb_open`。经验库是 duo-review 自带的能力，不额外装任何东西。
 5. **执行通道内置**：`duo_wb_*` 直接驱动运行中的 WorkBuddy 窗口（CDP 9223），底层是 `vendor/wb-gui.js`（dsh-wb 的 MIT 副本，见 `vendor/LICENSE-dsh-wb.md`）。**不需要另装 dsh-wb 或任何连接插件**——用户只装这一个插件。
 
 ## 两个安装场景
@@ -114,4 +114,18 @@ node bin/duo-review.mjs doctor   # 本机自查：node / 两端技能 / WorkBudd
 
 ## 兼容性
 
-dsh >= 0.2.1-rc.2，node >= 22.5。许可 MIT。
+dsh >= 0.2.0-rc.2，node >= 22.5。许可 MIT。
+
+## 6. 执行方辅助技能（缺了就补）
+
+插件加载时会检查 WorkBuddy 技能目录里有没有 **find-skills（技能发现）**。没有就自动补：
+
+1. `skillhub --dir <WB技能目录> install find-skills`
+2. 退到 `clawhub install find-skills`
+3. 两条都不可用 → 跳过，只在 `duo_skill_status` 里记一条 `[HELPER] failed`，不影响插件本身
+
+为什么要有它：v1.5 起执行方被要求"自己选能力执行"。没有技能发现，WB 只能用手头已有的技能，这条就落不了地。
+不想让它碰 WorkBuddy 技能目录：插件配置 `helperSkills: false`。
+
+实测（2026-11-30）：真空目录 → `{"action":"installed","version":"1.7.0","via":"skillhub"}`；本机已有 → `{"action":"present","version":"1.7.0"}`。
+坑：`skillhub` 的 `--dir` 是**全局参数**，必须排在 `install` 前面，否则直接打 usage 拒收。

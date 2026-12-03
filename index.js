@@ -4,7 +4,10 @@
  * 设计取舍：状态机只有一份实现（scripts/duo.py）。插件不重写状态机，
  * 只把同一套子命令暴露成模型可调用的工具，避免两份实现慢慢分叉。
  *
- * 兼容性下限：dsh >= 0.2.1-rc.2（package.json engines.dsh）。
+ * 兼容性下限：dsh >= 0.2.0-rc.2（package.json engines.dsh）。
+ * 为什么能下探到 0.2.0-rc.2：本插件只用 ToolsService.register 的 {name, description,
+ * parameters, output:{schema, render}, isConcurrencySafe, execute} 契约与 dsh.bundle.patch
+ * 安装机制，两者在 0.2.0-rc.2 的 @deepseek-ai/dsh-tools 与 dsh-plugin-manager 里已定型。
  */
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -41,9 +44,10 @@ function resolveConfig(config) {
  */
 function bootstrap(settings, force) {
   try {
-    const r = ensureAll({ skillDir: settings.skillDir, wbHome: settings.wbHome || undefined, force });
+    const r = ensureAll({ skillDir: settings.skillDir, wbHome: settings.wbHome || undefined, force, helperSkills: settings.helperSkills !== false });
     const s = r.skill;
     const w = r.workbuddy;
+    const h = r.helpers || { action: "skipped", items: [] };
     const line = (side, x) => side + "：" + x.action
       + (x.version ? " v" + x.version : "")
       + (x.dir ? " -> " + x.dir : "")
@@ -51,7 +55,10 @@ function bootstrap(settings, force) {
     const notes = []
       .concat((s.installed && s.installed !== s.version) ? ["[DSH] 原版本：" + s.installed] : [])
       .concat((s.notes || []).map((n) => "[DSH] " + n))
-      .concat((w.notes || []).map((n) => "[WB] " + n));
+      .concat((w.notes || []).map((n) => "[WB] " + n))
+      .concat((h.items || []).map((x) =>
+        "[HELPER] " + x.slug + "：" + x.action + (x.version ? " v" + x.version : "") + (x.dir ? " -> " + x.dir : "")
+        + ((x.action === "failed" && x.note) ? "（装不上：" + String(x.note).slice(0, 140) + "）" : "")));
     return {
       code: s.action === "failed" ? 1 : 0,
       stdout: [line("DSH 侧（复核方）", s), line("WorkBuddy 侧（执行方）", w)].join("\n"),
@@ -254,9 +261,50 @@ export function apply(ctx, config) {
     }),
     tool({
       name: "duo_status",
-      description: "看当前 run 的阶段、AC 表与下一步该做什么。",
-      parameters: { type: "object", properties: { dir: dirProp } },
-      run: (a) => runDuo(settings, ["status"], a.dir),
+      description: "看当前 run 的阶段、AC 表与下一步该做什么；同一个工具也管经验库（action=lessons/recall/promote/stats/lesson_add）——进化能力是 duo-review 的一部分，不是另一个工具。",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: ["status", "lessons", "recall", "promote", "stats", "lesson_add"], description: "默认 status：看台账；其余动作读写经验库" },
+          task: { type: "string", description: "recall：接下来要做的事" },
+          title: { type: "string", description: "lesson_add：这次错在什么事上（≥4 字）" },
+          fix: { type: "string", description: "lesson_add：下次怎么做（可执行动作，≥6 字）" },
+          kind: { type: "string", enum: ["cognitive", "logic", "process", "tool", "spec"] },
+          cause: { type: "string", description: "lesson_add：起因/分析" },
+          tag: { type: "string", description: "lesson_add：逗号分隔标签" },
+          id: { type: "string", description: "promote：经验 id" },
+          text: { type: "string", description: "promote：规则正文，缺省用该经验的对策" },
+          minHits: { type: "number", description: "promote：批量阈值，默认 3" },
+          limit: { type: "number", description: "lessons/recall 条数" },
+          dir: dirProp,
+        },
+      },
+      run: (a) => {
+        const act = a.action || "status";
+        if (act === "status") return runDuo(settings, ["status"], a.dir);
+        if (act === "lessons") {
+          const argv = ["learn", "list"];
+          if (a.kind) argv.push("--kind", a.kind);
+          if (a.limit) argv.push("--limit", String(a.limit));
+          return runDuo(settings, argv, a.dir);
+        }
+        if (act === "recall") return runDuo(settings, ["learn", "recall", "--task", a.task || ""].concat(a.limit ? ["--limit", String(a.limit)] : []), a.dir);
+        if (act === "lesson_add") {
+          const argv = ["learn", "add", "--title", a.title || "", "--fix", a.fix || ""];
+          if (a.kind) argv.push("--kind", a.kind);
+          if (a.cause) argv.push("--cause", a.cause);
+          if (a.tag) argv.push("--tag", a.tag);
+          return runDuo(settings, argv, a.dir);
+        }
+        if (act === "promote") {
+          const argv = ["learn", "promote"];
+          if (a.id) argv.push("--id", a.id);
+          if (a.text) argv.push("--text", a.text);
+          if (a.minHits) argv.push("--min-hits", String(a.minHits));
+          return runDuo(settings, argv, a.dir);
+        }
+        return runDuo(settings, ["learn", "stats"], a.dir);
+      },
     }),
     tool({
       name: "duo_wb_status",
@@ -276,12 +324,13 @@ export function apply(ctx, config) {
           text: { type: "string", description: "要发的内容（完整任务包：目标 / WRITE-ALLOW / AC / 回执格式）" },
           newTask: { type: "boolean", description: "默认 true；false 时发进当前对话（只在明确要接着上一轮时用）" },
           settleMs: { type: "number", description: "发送后等界面稳定的毫秒数，默认 1200" },
+          session: { type: "object", description: "接着某个已有对话发（不新建）：{title:\"会话标题\"} 或 {index:0}" },
         },
         required: ["text"],
       },
       run: async (a) => {
         try {
-          const r = await wb.send({ cdpPort: settings.cdpPort }, a.text, { newTask: a.newTask !== false, settleMs: a.settleMs });
+          const r = await wb.send({ cdpPort: settings.cdpPort }, a.text, { newTask: a.newTask !== false && !a.session, session: a.session, settleMs: a.settleMs });
           return { code: r && r.ok ? 0 : 1, stdout: JSON.stringify(r, null, 2), stderr: "" };
         } catch (e) {
           return { code: 1, stdout: "", stderr: String((e && e.message) || e) };
@@ -320,6 +369,50 @@ export function apply(ctx, config) {
         }
         try {
           const r = await wb.relaunch({ cdpPort: settings.cdpPort });
+          return { code: 0, stdout: JSON.stringify(r, null, 2), stderr: "" };
+        } catch (e) {
+          return { code: 1, stdout: "", stderr: String((e && e.message) || e) };
+        }
+      },
+    }),
+    tool({
+      name: "duo_wb_group",
+      description: "WorkBuddy 侧的任务分组（避免每派一单就多一个散落会话）：action=list 列分组；ensure 让某个分组存在（不存在就建，在 WB 界面里建）；assign 把某个会话移进分组。建分组不花钱、不动任务内容。",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: ["list", "ensure", "assign"], description: "list / ensure / assign" },
+          name: { type: "string", description: "分组名（ensure 必填；建议固定用 DSH 联动）" },
+          title: { type: "string", description: "会话标题子串（assign 必填，例如任务卡标题）" },
+          group: { type: "string", description: "目标分组名（assign 必填）" },
+        },
+        required: ["action"],
+      },
+      run: async (a) => {
+        try {
+          const cfg = { cdpPort: settings.cdpPort };
+          if (a.action === "list") return { code: 0, stdout: JSON.stringify(await wb.groups(cfg), null, 2), stderr: "" };
+          if (a.action === "ensure") return { code: 0, stdout: JSON.stringify(await wb.ensureGroup(cfg, a.name), null, 2), stderr: "" };
+          if (a.action === "assign") return { code: 0, stdout: JSON.stringify(await wb.assignGroup(cfg, { title: a.title, group: a.group }), null, 2), stderr: "" };
+          return { code: 2, stdout: "", stderr: "action 只能是 list / ensure / assign" };
+        } catch (e) {
+          return { code: 1, stdout: "", stderr: String((e && e.message) || e) };
+        }
+      },
+    }),
+    tool({
+      name: "duo_wb_open",
+      description: "打开一个已有会话（按标题子串或 index），不新建——接着上一轮继续，别每次都开新任务。",
+      parameters: {
+        type: "object",
+        properties: {
+          title: { type: "string", description: "会话标题子串" },
+          index: { type: "number", description: "会话序号（0 起）" },
+        },
+      },
+      run: async (a) => {
+        try {
+          const r = await wb.openSession({ cdpPort: settings.cdpPort }, a.title ? { title: a.title } : { index: Number(a.index || 0) });
           return { code: 0, stdout: JSON.stringify(r, null, 2), stderr: "" };
         } catch (e) {
           return { code: 1, stdout: "", stderr: String((e && e.message) || e) };

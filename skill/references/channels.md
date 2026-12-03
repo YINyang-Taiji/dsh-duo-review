@@ -145,3 +145,21 @@ CDP 通道**没有** `denied_tools` / `tool_calls` 这类遥测，它能给的�
 ```
 
 派单前先跑 `node scripts/probe-channel.mjs`（全平台；旧 Windows 专用的 `probe-channel.ps1` 已并入，不再单独维护）。它判 `NO_AUTH` 时不要改代码去糊，直接走 wb-cdp。
+\n### 6.5 视频生成类任务的额外关口（2026-11-30 实测）\n\nWorkBuddy 在真正调用视频模型前会弹一个**积分确认弹窗**（「确认开始生成视频？积分消耗较高 … 每 5 秒约 50-100 积分」），按钮三枚：1 确认 / 2 本次会话始终允许 / 3 拒绝。\n\n- 弹窗出现时输入框 contenteditable=false，duo_wb_send 会直接失败（editor still not editable after clicking）——这不是通道坏了，是在等确认。\n- 此时轮询 duo_wb_read 只会看到一条「视频生成将调用额外模型…」的说明，不会前进；必须由 DSH 点掉确认。\n- CDP 点法（按钮文本带序号，别精确等值匹配）：\n\n`js\nconst bs=[...document.querySelectorAll('button')];\nconst hit=bs.find(b=>b.textContent.includes('本次会话始终允许'));\nhit && hit.click();\n`\n\n- 实测量级：5 秒 720P 竖版 → 生成 12~12.5 分钟（界面显示「生成中 1%」到完成共 17 分钟含排队），扣 **85 积分**；同期用 API 直调（workbuddy_draw_video）每段 **102 积分**、耗时 3~5 分钟。\n- 结论：**耗时与积分都要在派单前告知用户并取得同意**，否则任务会卡在弹窗上，看起来像通道挂了。\n
+
+### 6.6 任务分组（WB 侧「DSH 联动」）
+
+每派一单就新建一个会话 → 十个任务十个会话，WB 侧就乱了。WorkBuddy 自己支持分组，用它的：
+
+- `duo_wb_group action=list` —— 读会话卡「更多 → 分组」子菜单，返回现存分组名。
+- `duo_wb_group action=ensure name="DSH 联动"` —— 不存在就在 WB 界面里建（填名字 → 保存），返回 `{existed, created, dialogStillOpen}`。
+- `duo_wb_group action=assign title="<会话标题子串>" group="DSH 联动"` —— 把那个会话移进分组。
+
+实测（2026-11-30）：本机 34 个分组，`DSH 联动` 已建；`assign` 把「复述 receipt.md 文件路径」归进去 → `{"ok":true,"title":"...","group":"DSH 联动"}`。
+**纪律**：分组是整理手段不是安全边界——写域约束仍在任务包里；`assign` 靠标题子串匹配，标题改了就匹配不到（会返回 `NO_SUCH_CONVERSATION`）。
+
+### 6.7 单发锁与回显校验
+
+- **单发锁**：`%TEMP%/duo-wb-dispatch.lock`。两个 `duo_wb_send` 同时打字会互相清空输入框，表现为消息被静默吞掉、不报错。第二个现在直接返回 `DISPATCH_BUSY`（带持有者与年龄），超过 15 分钟的锁视为残留可忽略。
+- **回显校验**：发送后把编辑器里实际的字和原文逐字比对，返回 `echo:{match, at, want, got}`。不一致就**不要派单**，先修字符串。
+- **反斜杠真相**：探针实测通道无损（WB 原样回显 `C:\Users\...\duo-market-demo\out\receipt.md`）。以前"被吞"是调用方字符串构造（JS 模板字面量 / PowerShell here-string）造成的。**任务包路径统一用正斜杠**，最省事。

@@ -6,7 +6,7 @@ description: |
   也用于：用户怀疑上一轮结果"看起来对但没验过"、需要把一个大任务拆给执行方多轮推进、或要一份带证据链的验收报告时。
 license: MIT
 metadata:
-  version: "1.4.3"
+  version: "1.5.5"
   companion: WorkBuddy（两条线：自带 CDP 通道 `duo_wb_*` 驱动桌面窗口，不依赖 dsh-wb；codebuddy_ask 经 CodeBuddy CLI）；机器门控插件 plugin/（engines.dsh >= 0.2.1-rc.2）
 platforms: Windows / macOS / Linux（同一份代码：路径、python 解释器、WorkBuddy 拉起方式全部按平台自动判定）
 ---
@@ -200,6 +200,18 @@ python scripts/duo.py dispatch --package "C:/abs/brief.md" --channel wb-cdp --no
 3. 问一句收口：**「验收，还是要打回哪一条？」**
 4. 打回 → `stage ACCEPTED` 后 `stage REVISE`，把用户意见原样转成 FIX 条目再派单。用户意见优先于你之前的判断。
 
+### S5.5 复盘：把这次的学费变成下次的免单
+
+审完不等于结束。**一次 run 至少沉淀一条**，否则同一个坑下个月还踩。经验库是 duo-review 1.5.4 起自带的能力（不是另装的东西），插件里走已有的 `duo_status`，命令行走 `learn` 子命令，两者是同一份实现：
+
+1. `duo_status action=recall task="<下一件活的描述>"` — 开工前先取回经验与固化规则（`duo_new` 写 `brief.md` 时已自动注入一次，这是补看）。
+2. 问自己三个问题，各自落到一条 lesson：**哪一步判断错了（认知）/ 哪条推理跳步了（逻辑）/ 哪个环节白跑了（流程）**。工具报错与需求缺口分别记 `tool` / `spec`。
+3. `duo_status action=lesson_add title="<什么事错了>" fix="<下次怎么做>" kind=<层> cause="<起因>"`。`--title` 写"错在什么事上"而不是"改了什么"；`--fix` 是唯一能改变行为的字段，必须写成可执行动作。
+4. 同一条反复出现（`hits ≥ 3`）→ `duo_status action=promote minHits=3`，升级成 `R<n>` 规则；规则写进经验库，之后每次 `recall` 顶部都会强制列出。
+5. `duo_status action=stats` 看趋势：`pass_rate` 上升、`rework_rate` 下降、`lessons_by_kind` 里 `tool` 占比下降，说明经验真的固化了。指标不动就是复盘写成了流水账。
+
+自动沉淀（不用手工）已经接在状态机上：`ac fail` 落一条（`tool`/`logic` 自动判层），`stage REVISE` 落一条流程教训，`report` 里会有「经验沉淀」段。手工复盘补的是**自动化看不到的那一半**：判断错、推理跳步、白跑的路。详见 `references/evolution.md`。
+
 ---
 
 ## 裁判自己的约束（最容易破的一条）
@@ -301,6 +313,12 @@ D="<本 skill 目录>/scripts/duo.py"
 "$PY" "$D" status                            # 看下一步
 "$PY" "$D" stage REVISE                      # 出修正单
 "$PY" "$D" report                            # 05-verdict.md
+
+# 复盘（每次 run 至少一条，否则同一个坑下月还踩）
+"$PY" "$D" learn recall --task "下一件活要做什么"  # 取回经验 + 固化规则
+"$PY" "$D" learn add --title "判据写成「功能正常」无法判定" --fix "每条判据写成可执行命令" --kind spec
+"$PY" "$D" learn promote --min-hits 3               # 反复出现的升级成规则
+"$PY" "$D" learn stats                             # pass_rate / rework_rate / lessons_by_kind
 ```
 
 ## 文件地图
@@ -316,9 +334,10 @@ D="<本 skill 目录>/scripts/duo.py"
 | `references/failure-modes.md` | 14 种失败模式与现场对策 |
 | `examples/walkthrough.md` | 一次完整演练记录（含真实台账输出） |
 | `references/roles.md` | 分工矩阵（13 道工序归谁、给错会怎样）、与三省六部的逐职能对照 |
+| `references/evolution.md` | 自我进化层：经验库格式、检索打分、规则升级、自动沉淀钩子、四个指标与反模式 |
 | `references/permissions.md` | 写权限三层边界、`cliBridge.allowedDirs` 放宽/不放宽的取舍、wb-cdp 为何不受它约束 |
 | `scripts/probe-channel.mjs` | 三平台通道体检（workbuddy / CDP / python / 两端技能），`--json` 可存台账；退出码 0 就绪 / 2 待 relaunch / 3 无 WorkBuddy |
-| `plugin/` | 机器门控插件：把台账与门控暴露成工具（`duo_new/ac_add/ac_verdict/stage/paths/gate/status/dispatch`），并带自举安装（`duo_skill_status/duo_skill_install`）与自带 CDP 通道（`duo_wb_*`） |
+| `plugin/` | 机器门控插件：把台账与门控暴露成工具（`duo_new/ac_add/ac_verdict/stage/paths/gate/status/dispatch`；其中 `duo_status` 还兼管经验库：`action=lessons/recall/promote/stats/lesson_add`），并带自举安装（`duo_skill_status/duo_skill_install`）与自带 CDP 通道（`duo_wb_*`） |
 | `plugin/platform.mjs` | 三平台差异唯一入口：WorkBuddy 安装路径、python 解释器探测、带调试端口重启（win32 计划任务 / darwin open -na / linux detached spawn） |
 | `plugin/bin/duo-review.mjs` | `duo-review` CLI：`install\|status\|doctor\|auth\|unAuth\|relaunch\|version`，同时是 WorkBuddy 连接器的 CLI 入口 |
 
@@ -334,7 +353,7 @@ D="<本 skill 目录>/scripts/duo.py"
 
 兼容性要求（硬）：
 
-- `engines.dsh >= 0.2.1-rc.2`、`engines.node >= 22.5`；本机实测 dsh 0.2.1-rc.2 / DSH Desktop 2.0.18。
+- `engines.dsh >= 0.2.0-rc.2`（0.2.0-rc.2 起工具注册契约与 `dsh.bundle.patch` 已定型，故下探到该版）、`engines.node >= 22.5`；本机实测 dsh 0.2.1-rc.2 / DSH Desktop 2.0.18。
 - 无构建步骤、无运行时依赖（纯 ESM + `apply(ctx, config)` + `export const inject = ["tools"]`），插件注册走 `ctx.tools.register(ToolDefinition)`。
 - 安装走 `plugin_manager` 的 `install_bundle`（target 传 `plugin/` 的绝对路径），不要手写 profile 的 `package.json` 或 `cordis.patch.yml`。
 - 插件包内自带 `skill/` 副本：插件加载时（`apply`）把它铺到 `skillDir`（默认 `~/.agents/skills/duo-review`），这就是"装插件=装技能"。自举失败只记日志，不会把插件加载搞挂；`autoInstall: false` 可关。发版前跑 `node sync-skill.mjs`（`--check` 可进 CI）保证副本与源码同步。

@@ -203,3 +203,14 @@ WRITE-ALLOW: C:/Users/Administrator/Documents/deepseek-harness/Local Projects/du
 1. 产物出现在 `WRITE-ALLOW` 之外 → 该 AC 判 `fail`，理由写「越界写入：<路径> 不在写域内」，**不因为结果好看就放过**；
 2. 越界内容一律不采信（它可能是从别处读来的旧文件）；
 3. 同一 run 出现两次越界 → 停派，退回 BRIEF 重写任务包，把写域收窄到单文件。
+
+## 9. 任务包只写"要什么"，不写"怎么做"
+
+派单文本里**不要**指定工具、脚本、命令行步骤。写这四块就够：
+
+- `GOAL:` 一句话目标
+- `WRITE-ALLOW:` 可写路径（逗号分隔，绝对路径）
+- `AC:` 可证伪的判据（对方要能拿盘上产物自证）
+- `RECEIPT:` 回执格式（默认就用 executor-contract 的 PLAN/CAPS/DEVIATION/NEED_CAPS/DONE+FILE/BYTES/AC）
+
+写了具体做法，等于把执行方的能力上限压到你自己的水平——这正是 duo-review 要避免的"单 Agent 自说自话"。执行方偏离你写的方法但满足判据，**算通过**，只在心里记一条 DEVIATION 供复盘。
