@@ -72,15 +72,34 @@ export function spawnDetached(cmd, args) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+async function waitCdp(port, timeoutMs) {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    try {
+      const ac = new AbortController();
+      const t = setTimeout(() => ac.abort(), 2500);
+      const res = await fetch("http://127.0.0.1:" + port + "/json/version", { signal: ac.signal });
+      clearTimeout(t);
+      if (res && res.ok) return true;
+    } catch (e) {}
+    await sleep(800);
+  }
+  return false;
+}
+
 async function quitWorkbuddy(paths) {
   if (PLATFORM === "win32") {
     const ps = [
-      "Get-Process WorkBuddy -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }",
+      "Get-Process WorkBuddy,WorkBuddy-app -ErrorAction SilentlyContinue | ForEach-Object { try { $_.CloseMainWindow() | Out-Null } catch {} }",
       "Start-Sleep -Milliseconds 1200",
-      "Get-Process WorkBuddy -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue",
+      "Get-Process WorkBuddy,WorkBuddy-app -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue",
+      "Start-Sleep -Milliseconds 800",
+      "if (Get-Process WorkBuddy,WorkBuddy-app -ErrorAction SilentlyContinue) { taskkill /IM WorkBuddy.exe /T /F 2>$null | Out-Null; taskkill /IM WorkBuddy-app.exe /T /F 2>$null | Out-Null }",
+      "Start-Sleep -Milliseconds 600",
+      "(Get-Process WorkBuddy,WorkBuddy-app -ErrorAction SilentlyContinue | Measure-Object).Count",
     ].join("; ");
-    await run("powershell", ["-NoProfile", "-NonInteractive", "-Command", ps], { timeoutMs: 20000 });
-    return;
+    const r = await run("powershell", ["-NoProfile", "-NonInteractive", "-Command", ps], { timeoutMs: 30000 });
+    return { killed: true, remaining: String(r.stdout || "").trim() };
   }
   if (PLATFORM === "darwin") {
     await run("osascript", ["-e", 'tell application "WorkBuddy" to quit'], { timeoutMs: 8000 });
@@ -103,7 +122,7 @@ export async function relaunchWorkbuddy(port = 9223, options = {}) {
     "--disable-background-timer-throttling",
   ];
   const wasRunning = PLATFORM === "win32"
-    ? (await run("powershell", ["-NoProfile", "-NonInteractive", "-Command", "[bool](Get-Process WorkBuddy -ErrorAction SilentlyContinue)"], { timeoutMs: 8000 })).stdout.trim() === "True"
+    ? (await run("powershell", ["-NoProfile", "-NonInteractive", "-Command", "[bool](Get-Process WorkBuddy,WorkBuddy-app -ErrorAction SilentlyContinue)"], { timeoutMs: 8000 })).stdout.trim() === "True"
     : (await run("pgrep", ["-f", PLATFORM === "darwin" ? "WorkBuddy" : "workbuddy"], { timeoutMs: 8000 })).ok;
 
   await quitWorkbuddy(paths);
@@ -125,5 +144,12 @@ export async function relaunchWorkbuddy(port = 9223, options = {}) {
   } else {
     pid = spawnDetached(paths.exe, flags);
   }
-  return { ok: true, platform: PLATFORM, exe: paths.exe, wasRunning, forced: Boolean(wasRunning), pid, port };
+  const waitMs = Number(options.waitMs) || 25000;
+  let cdpUp = await waitCdp(port, waitMs);
+  if (!cdpUp && PLATFORM === "win32") {
+    spawnDetached(paths.exe, flags);
+    cdpUp = await waitCdp(port, 12000);
+  }
+  const note = cdpUp ? "" : "CDP 未在等待时间内起来：可能有旧实例没杀干净，单实例转发会丢掉调试端口";
+  return { ok: cdpUp, cdpUp, platform: PLATFORM, exe: paths.exe, wasRunning, forced: Boolean(wasRunning), pid, port, note };
 }

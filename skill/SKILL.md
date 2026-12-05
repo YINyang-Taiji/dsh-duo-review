@@ -7,7 +7,7 @@ description: |
   启用边界：仅在用户明确要求「双人复核 / duo-review / 派单判卷 / 让 WorkBuddy 干活并由 DSH 验收」时启用；普通任务不启用，DSH 与 WorkBuddy 各自保留独立使用权。
 license: MIT
 metadata:
-  version: "1.5.6"
+  version: "1.5.7"
   companion: WorkBuddy（两条线：自带 CDP 通道 `duo_wb_*` 驱动桌面窗口，不依赖 dsh-wb；codebuddy_ask 经 CodeBuddy CLI）；机器门控插件 plugin/（engines.dsh >= 0.2.0-rc.2）
 platforms: Windows / macOS / Linux（同一份代码：路径、python 解释器、WorkBuddy 拉起方式全部按平台自动判定）
 ---
