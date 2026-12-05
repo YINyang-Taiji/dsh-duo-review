@@ -1,6 +1,6 @@
 # dsh-duo-review
 
-**Duo Review 双人复核** · v1.5.5 · MIT · DSH plugin
+**Duo Review 双人复核** · v1.5.6 · MIT · DSH plugin
 
 > 一个 Agent 干活，另一个 Agent 验收，签字前不合并。
 
@@ -129,3 +129,7 @@ dsh >= 0.2.0-rc.2，node >= 22.5。许可 MIT。
 
 实测（2026-11-30）：真空目录 → `{"action":"installed","version":"1.7.0","via":"skillhub"}`；本机已有 → `{"action":"present","version":"1.7.0"}`。
 坑：`skillhub` 的 `--dir` 是**全局参数**，必须排在 `install` 前面，否则直接打 usage 拒收。
+
+## 启用边界
+
+本插件是可选协作模式：只有用户明确要求「双人复核 / duo-review / 派单判卷 / 让 WorkBuddy 干活并由 DSH 验收」时才启用；普通任务不启用，DSH 与 WorkBuddy 各自保留独立使用权。联动过程中双方均可自动或按指定调用任意 skill / MCP / 专家（团）/ 插件，自身能力不受限制。

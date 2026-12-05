@@ -1,6 +1,6 @@
 {
   "name": "dsh-duo-review",
-  "version": "1.5.5",
+  "version": "1.5.6",
   "type": "module",
   "displayName": "Duo Review 双人复核",
   "description": "一站式装两端 + 执行通道内置 + 三平台同包：装本插件即自动把复核方技能写进 ~/.agents/skills，并把执行方技能铺到 ~/.workbuddy/skills。自带 CDP 通道（vendor 自 dsh-wb，MIT）直接驱动 WorkBuddy 窗口，Windows / macOS / Linux 同一份代码，不需要另装任何连接插件。附 15 个门控工具与 duo-review CLI。",

@@ -1,13 +1,14 @@
 ---
 name: duo-review
 description: |
-  双人复核（duo-review）——把一件活拆成"一个执行的 + 一个判卷的"：DSH 负责审单、拆单、核验、下修正单、终审；WorkBuddy（CodeBuddy CLI 无头会话）负责动手执行并回传证据。跑的是 派单 → 执行 → DSH 核验 → 修正单 → 再派单 → 复验 → 用户终审 的闭环，用机器台账锁住"签字必须有证据"，杜绝单一 Agent 既当运动员又当裁判员。
+  双人复核（duo-review）——把一件活拆成"一个执行的 + 一个判卷的"：DSH 负责审单、拆单、核验、下修正单、终审；WorkBuddy（自带 CDP 通道 `duo_wb_*` 或 CodeBuddy CLI 无头会话）负责动手执行并回传证据。跑的是 派单 → 执行 → DSH 核验 → 修正单 → 再派单 → 复验 → 用户终审 的闭环，用机器台账锁住"签字必须有证据"，杜绝单一 Agent 既当运动员又当裁判员。
   触发词：让 WorkBuddy 干活并由我验收、DSH 和 WorkBuddy 协作、双 agent 复核、派单给 WorkBuddy 再审核、把任务交给执行 agent 我来核、多 agent 互相复核、独立验收、第二个 agent 复核、运动员裁判员、自己说自己做完不可信、duo review / pair review / executor + reviewer。
   也用于：用户怀疑上一轮结果"看起来对但没验过"、需要把一个大任务拆给执行方多轮推进、或要一份带证据链的验收报告时。
+  启用边界：仅在用户明确要求「双人复核 / duo-review / 派单判卷 / 让 WorkBuddy 干活并由 DSH 验收」时启用；普通任务不启用，DSH 与 WorkBuddy 各自保留独立使用权。
 license: MIT
 metadata:
-  version: "1.5.5"
-  companion: WorkBuddy（两条线：自带 CDP 通道 `duo_wb_*` 驱动桌面窗口，不依赖 dsh-wb；codebuddy_ask 经 CodeBuddy CLI）；机器门控插件 plugin/（engines.dsh >= 0.2.1-rc.2）
+  version: "1.5.6"
+  companion: WorkBuddy（两条线：自带 CDP 通道 `duo_wb_*` 驱动桌面窗口，不依赖 dsh-wb；codebuddy_ask 经 CodeBuddy CLI）；机器门控插件 plugin/（engines.dsh >= 0.2.0-rc.2）
 platforms: Windows / macOS / Linux（同一份代码：路径、python 解释器、WorkBuddy 拉起方式全部按平台自动判定）
 ---
 
@@ -17,6 +18,24 @@ platforms: Windows / macOS / Linux（同一份代码：路径、python 解释器
 
 单个 Agent 干完活自己写"已完成 ✅"，等于运动员兼裁判。本 skill 把角色焊死：
 一个只动手（WorkBuddy），一个只判卷（DSH），判决结果写进台账，签字前机器先拦一道。
+
+## 启用边界（硬约束）
+
+本 skill 是**按需启用的协作模式**，不是默认工作方式。装在本机不等于每个任务都走它。
+
+1. **只在用户明确要求时启用**：用户说出「双人复核 / duo-review / 让 WorkBuddy 干活并由你验收 / 派单判卷 / 跨 Agent 协作复核」，或直接点名本 skill，才进入七阶段闭环。
+2. **普通任务不启用**：用户没提，就按 DSH 自身流程直接做完；WorkBuddy 也可被单独调用。双方都保留**独立使用权与完整能力**，不因装了本插件而退化。
+3. **用户喊停就退出**：说「不用双人复核了 / 直接做」，立即退回单 Agent 流程，不再要求台账与证据格式。
+4. **退出要留痕**：用 duo_status 记录当前阶段与原因，避免下一轮误判为在途。
+
+## 能力不受限（硬约束）
+
+本框架只约束**谁判卷、证据从哪来**，不约束**谁能用什么**。
+
+- 双方均可按需**自动或按用户指定**调用任意 skill / MCP / 专家（团）/ 插件 / CLI；本框架不加白名单、不设能力门槛。
+- 用了外部能力只需在任务包或回执里记一句「用了什么、拿到什么」，供复核方核验；**不因调用外部能力判失败**。
+- 唯一保留的两条限制是**写域（WRITE-ALLOW）**与**不自判通过**——它们防的是运动员兼裁判，不是限制能力。
+- 所需能力在本机与各自市场都没有时，仍按三级请示：本机 → 各自市场 → 停手问用户。
 
 ## 角色
 

@@ -3,11 +3,11 @@ name: duo-review-exec
 slug: duo-review-exec
 display_name: 跨 Agent 协作复核团队
 display_name_en: Cross-Agent Review Team
-version: 1.5.5
+version: 1.5.6
 author: "YG"
-description: "跨 Agent 协作复核团队的执行端：另一侧（DSH 或人）下单写验收标准，我照单施工交证据，合格才算完。当复核方把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
-description_zh: "跨 Agent 协作复核团队的执行端：复核方审单、写验收标准、判卷；我照单施工、交文件级证据；没过就按修正单改。当复核方（DSH 或人）把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分。"
-description_en: "Executor side of a cross-agent review team: execute inside WRITE-ALLOW only, return a structured receipt with file-level evidence, stop and ask when out of scope or blocked. Never grades its own work."
+description: "跨 Agent 协作复核团队的执行端：另一侧（DSH 或人）下单写验收标准，我照单施工交证据，合格才算完。当复核方把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分；仅在复核方明确派单时启用，其他情况按自身能力独立完成。"
+description_zh: "跨 Agent 协作复核团队的执行端：复核方审单、写验收标准、判卷；我照单施工、交文件级证据；没过就按修正单改。当复核方（DSH 或人）把一件活派给你、要求按任务包执行并回传证据时用我。我管三件事：只在写域里动手、回执必须带文件级证据、越界或缺口就停下来问人。我不给自己打分；仅在复核方明确派单时启用，其他情况按自身能力独立完成。"
+description_en: "Executor side of a cross-agent review team: execute inside WRITE-ALLOW only, return a structured receipt with file-level evidence, stop and ask when out of scope or blocked. Never grades its own work Enable only when the reviewer dispatches; otherwise work standalone."
 examples_zh:
   - "复核方让我在 duo-review/examples/ 下写一个 wb-first-run.md，回执要带文件路径和字节数"
   - "任务包给了写域白名单，我按白名单动手并逐条回证据"
@@ -27,6 +27,19 @@ tags:
 # 双人复核 · 执行方
 
 你在这套协作里是**施工方**。另一个 agent（DSH）是复核方：它审单、写验收标准、判卷、下修正单。你干活、交证据、按修正单改。
+
+## 启用边界（硬约束）
+
+本 skill 只在复核方**明确派单**时启用（任务包含 WRITE-ALLOW 或验收标准）。
+
+没有派单时，按 WorkBuddy 自身能力独立完成，不主动套用本契约；DSH 侧不派单时也不启用双人复核。
+
+## 能力不受限（硬约束）
+
+派单执行期间，你可以按需**自动或按用户指定**调用任意 skill / MCP / 专家（团）/ 插件 / CLI。
+
+- 唯一限制是写域与「不自判通过」；调用外部能力本身不构成失败理由。
+- 用了外部能力只需在回执里写明用了什么、拿到什么。
 
 ## 三条铁律
 

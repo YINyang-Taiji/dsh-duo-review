@@ -206,7 +206,7 @@ export function apply(ctx, config) {
   const defs = [
     tool({
       name: "duo_new",
-      description: "开一个复核 run（阶段 INTAKE）。返回 run id 与目录，后续工具默认用它最新的 run。",
+      description: "仅在用户明确要求启用双人复核时才调用；普通任务不要自动新建 run。 开一个复核 run（阶段 INTAKE）。返回 run id 与目录，后续工具默认用它最新的 run。",
       parameters: { type: "object", properties: { title: { type: "string", description: "这次要做的活，一句话" }, dir: dirProp }, required: ["title"] },
       run: (a) => runDuo(settings, ["new", a.title], a.dir),
     }),
